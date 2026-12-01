@@ -437,7 +437,7 @@ main > .page-body {
 /* Our own number pad: 3 columns of keys + a right column with backspace and Done */
 .numpad {
   flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-  padding-top: 10px; animation: rise 0.25s var(--ease) both;
+  padding-top: 10px; padding-bottom: 2px; animation: rise 0.25s var(--ease) both;
 }
 .numpad button {
   min-height: 48px; border: 0; border-radius: 14px; background: var(--bg);
@@ -449,7 +449,7 @@ main > .page-body {
 .numpad .key-done { grid-column: 4; grid-row: 3 / span 2; background: var(--grad); color: #fff; font-size: 1.6rem; }
 .numpad .key-done:active { background: var(--grad); opacity: 0.85; }
 
-.form-actions { flex: none; display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.form-actions { flex: none; display: flex; gap: 10px; padding-top: 14px; padding-bottom: 4px; }
 .btn { flex: 1; min-height: 50px; border-radius: 16px; border: 0; font-weight: 650; font-size: 1rem; }
 .btn.primary { background: var(--grad); color: #fff; box-shadow: 0 8px 20px rgba(91, 108, 255, 0.4); }
 .btn.danger { flex: 0 0 auto; padding: 0 22px; background: transparent; color: var(--danger); border: 1.5px solid var(--danger); }
