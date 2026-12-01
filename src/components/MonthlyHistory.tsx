@@ -5,9 +5,10 @@ interface Props {
   expenses: Expense[] // ALL expenses (not filtered), so every month shows up
   selected: string // "YYYY-MM" or "" for all time
   onSelect: (month: string) => void
+  fmt: (amount: number) => string
 }
 
-export function MonthlyHistory({ expenses, selected, onSelect }: Props) {
+export function MonthlyHistory({ expenses, selected, onSelect, fmt }: Props) {
   // Group: { "2026-12": 450, "2026-11": 1200, ... }
   const totals: Record<string, number> = {}
   for (const e of expenses) {
@@ -31,7 +32,7 @@ export function MonthlyHistory({ expenses, selected, onSelect }: Props) {
       >
         <span>All time</span>
         <span />
-        <span className="num">{all.toFixed(2)}</span>
+        <span className="num">{fmt(all)}</span>
       </button>
       {months.map((m) => (
         <button
@@ -43,7 +44,7 @@ export function MonthlyHistory({ expenses, selected, onSelect }: Props) {
           <div className="bar-track">
             <div className="bar" style={{ width: `${(totals[m] / max) * 100}%` }} />
           </div>
-          <span className="num">{totals[m].toFixed(2)}</span>
+          <span className="num">{fmt(totals[m])}</span>
         </button>
       ))}
     </details>

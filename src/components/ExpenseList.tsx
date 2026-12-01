@@ -6,10 +6,11 @@ import { shortDate } from '../utils/dates'
 interface Props {
   expenses: Expense[]
   onEdit: (expense: Expense) => void
+  fmt: (amount: number) => string
 }
 
 // One card per expense. Tapping a card opens it for editing.
-export function ExpenseList({ expenses, onEdit }: Props) {
+export function ExpenseList({ expenses, onEdit, fmt }: Props) {
   if (expenses.length === 0) {
     return (
       <div className="empty">
@@ -35,7 +36,7 @@ export function ExpenseList({ expenses, onEdit }: Props) {
                 {shortDate(e.date)} · {e.category}
               </small>
             </span>
-            <span className="card-amount">{e.amount.toFixed(2)}</span>
+            <span className="card-amount">{fmt(e.amount)}</span>
           </button>
         </li>
       ))}

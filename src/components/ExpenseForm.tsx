@@ -10,9 +10,10 @@ interface Props {
   editing?: Expense | null // if set, the form edits this expense
   onDelete?: () => void // only shown when editing
   defaultDate: string // date a NEW expense starts with (follows the selected month)
+  symbol: string // currency symbol shown beside the amount, e.g. "₹"
 }
 
-export function ExpenseForm({ onSubmit, editing, onDelete, defaultDate }: Props) {
+export function ExpenseForm({ onSubmit, editing, onDelete, defaultDate, symbol }: Props) {
   // The amount is kept as text while typing, and converted to a number on submit.
   const [amount, setAmount] = useState(editing ? String(editing.amount) : '')
   const [category, setCategory] = useState<Category>(editing?.category ?? CATEGORIES[0])
@@ -28,19 +29,22 @@ export function ExpenseForm({ onSubmit, editing, onDelete, defaultDate }: Props)
 
   return (
     <form onSubmit={handleSubmit} className="expense-form">
-      <input
-        className="amount-input"
-        type="number"
-        inputMode="decimal" // shows the number keypad on phones
-        min="0"
-        step="0.01"
-        placeholder="0.00"
-        aria-label="Amount"
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-        autoFocus={!editing}
-        required
-      />
+      <div className="amount-field">
+        <span className="amount-symbol">{symbol}</span>
+        <input
+          className="amount-input"
+          type="number"
+          inputMode="decimal" // shows the number keypad on phones
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+          aria-label="Amount"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          autoFocus={!editing}
+          required
+        />
+      </div>
 
       {/* Category as tappable chips: faster than a dropdown on a phone */}
       <div className="chips" role="radiogroup" aria-label="Category">

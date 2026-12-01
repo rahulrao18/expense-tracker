@@ -10,7 +10,13 @@ const R = (SIZE - STROKE) / 2
 const CIRC = 2 * Math.PI * R
 const GAP = 2 // surface-colored gap between slices, in SVG units
 
-export function Summary({ expenses, title }: { expenses: Expense[]; title: string }) {
+interface Props {
+  expenses: Expense[]
+  title: string
+  fmt: (amount: number) => string // formats a number as money, e.g. "₹1,250.00"
+}
+
+export function Summary({ expenses, title, fmt }: Props) {
   const [active, setActive] = useState<Category | null>(null)
 
   const total = expenses.reduce((sum, e) => sum + e.amount, 0)
@@ -42,7 +48,7 @@ export function Summary({ expenses, title }: { expenses: Expense[]; title: strin
         <>
           {/* key: when the month/total changes the donut remounts and draws itself again */}
           <div className="donut" key={`${title}-${total}`} onMouseLeave={() => setActive(null)}>
-            <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`${title}: ${total.toFixed(2)}`}>
+            <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`${title}: ${fmt(total)}`}>
               <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
                 {slices.map((s, i) => (
                   <circle
@@ -60,7 +66,7 @@ export function Summary({ expenses, title }: { expenses: Expense[]; title: strin
                     onMouseEnter={() => setActive(s.category)}
                     onClick={() => setActive(active === s.category ? null : s.category)}
                   >
-                    <title>{`${s.category}: ${s.total.toFixed(2)}`}</title>
+                    <title>{`${s.category}: ${fmt(s.total)}`}</title>
                   </circle>
                 ))}
               </g>
@@ -69,7 +75,7 @@ export function Summary({ expenses, title }: { expenses: Expense[]; title: strin
               <small className="muted">
                 {shown ? `${CATEGORY_ICONS[shown.category]} ${shown.category}` : 'Total'}
               </small>
-              <strong>{animated.toFixed(2)}</strong>
+              <strong>{fmt(animated)}</strong>
               {shown && <small className="muted">{Math.round((shown.total / total) * 100)}%</small>}
             </div>
           </div>
@@ -85,7 +91,7 @@ export function Summary({ expenses, title }: { expenses: Expense[]; title: strin
                   <span className="swatch" style={{ background: colorOf(row.category) }} />
                   <span className="legend-name">{row.category}</span>
                   <span className="muted">{Math.round((row.total / total) * 100)}%</span>
-                  <span className="num">{row.total.toFixed(2)}</span>
+                  <span className="num">{fmt(row.total)}</span>
                 </button>
               </li>
             ))}

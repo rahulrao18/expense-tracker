@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from 'react'
+import { useMemo, useRef, useState, type MouseEvent } from 'react'
 import { ExpenseForm, type ExpenseInput } from './components/ExpenseForm'
 import { ExpenseList } from './components/ExpenseList'
 import { MonthlyHistory } from './components/MonthlyHistory'
@@ -6,6 +6,7 @@ import { Sheet } from './components/Sheet'
 import { Summary } from './components/Summary'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import type { Expense } from './types'
+import { CURRENCIES, DEFAULT_CURRENCY, makeFormatter } from './utils/currency'
 import { currentMonth, defaultDateFor, monthLabel, shiftMonth } from './utils/dates'
 import { exportCsv, exportJson, importJson } from './utils/exportImport'
 
@@ -13,6 +14,8 @@ const YEAR = new Date().getFullYear() // computed once, for the footer
 
 export default function App() {
   const [expenses, setExpenses] = useLocalStorage<Expense[]>('expenses', [])
+  const [currencyCode, setCurrencyCode] = useLocalStorage<string>('currency', DEFAULT_CURRENCY)
+  const money = useMemo(() => makeFormatter(currencyCode), [currencyCode]) // { code, fmt, symbol }
   const [adding, setAdding] = useState(false) // is the "add" sheet open?
   const [editing, setEditing] = useState<Expense | null>(null) // expense being edited
   const [month, setMonth] = useState(currentMonth) // "YYYY-MM", or "" for all time
@@ -74,6 +77,16 @@ export default function App() {
         <details className="menu">
           <summary aria-label="Menu">⋯</summary>
           <div className="menu-pop">
+            <label className="menu-currency">
+              Currency
+              <select value={money.code} onChange={(e) => setCurrencyCode(e.target.value)}>
+                {CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} · {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button onClick={(e) => { closeMenu(e); exportJson(expenses) }}>
               Export JSON (backup)
             </button>
@@ -90,7 +103,7 @@ export default function App() {
         />
       </header>
 
-      <Summary expenses={inMonth} title={month ? `Spent in ${monthLabel(month)}` : 'Spent all time'} />
+      <Summary expenses={inMonth} fmt={money.fmt} title={month ? `Spent in ${monthLabel(month)}` : 'Spent all time'} />
 
       <nav className="month-nav">
         <button
@@ -113,8 +126,17 @@ export default function App() {
         </button>
       </nav>
 
-      <ExpenseList expenses={inMonth}onEdit={setEditing} />
-      <MonthlyHistory expenses={expenses} selected={month} onSelect={setMonth} />
+      {/* The only scrolling area. The + button floats over its bottom-right corner. */}
+      <div className="list-area">
+        <div className="list-scroll">
+          <ExpenseList expenses={inMonth} fmt={money.fmt} onEdit={setEditing} />
+        </div>
+        <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}>
+          +
+        </button>
+      </div>
+
+      <MonthlyHistory expenses={expenses} fmt={money.fmt} selected={month} onSelect={setMonth} />
 
       <footer className="footer">
         <p className="muted note">Data is stored only in this browser. Export regularly to back up.</p>
@@ -123,13 +145,10 @@ export default function App() {
         </p>
       </footer>
 
-      <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}>
-        +
-      </button>
-
       {sheetOpen && (
         <Sheet title={editing ? 'Edit expense' : 'New expense'} onClose={closeSheet}>
           <ExpenseForm
+            symbol={money.symbol}
             defaultDate={defaultDateFor(month)}
             editing={editing}
             onSubmit={handleSubmit}
