@@ -1,13 +1,15 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react'
 import { ConfirmDialog } from './components/ConfirmDialog'
+import { CurrencyList } from './components/CurrencySheet'
 import { ExpenseForm, type ExpenseInput } from './components/ExpenseForm'
 import { ExpenseList } from './components/ExpenseList'
-import { MonthlyHistory } from './components/MonthlyHistory'
+import { HistoryPage } from './components/HistoryPage'
 import { Sheet } from './components/Sheet'
 import { Summary } from './components/Summary'
+import { goBack, goTo, useHash } from './hooks/useHashRoute'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import type { Expense } from './types'
-import { CURRENCIES, DEFAULT_CURRENCY, makeFormatter } from './utils/currency'
+import { DEFAULT_CURRENCY, makeFormatter } from './utils/currency'
 import { currentMonth, defaultDateFor, monthLabel, shiftMonth, shortDate } from './utils/dates'
 import { exportCsv, exportJson, importJson } from './utils/exportImport'
 
@@ -32,6 +34,8 @@ export default function App() {
   const [editing, setEditing] = useState<Expense | null>(null) // expense being edited
   const [month, setMonth] = useState(currentMonth) // "YYYY-MM", or "" for all time
   const fileInput = useRef<HTMLInputElement>(null)
+  const [currencyOpen, setCurrencyOpen] = useState(false) // is the "Choose currency" sheet open?
+  const hash = useHash() // which page the URL points at: '' = home, '#/history' = history
   // The confirmation popup that is open right now (null = none).
   const [dialog, setDialog] = useState<DialogState | null>(null)
 
@@ -113,6 +117,23 @@ export default function App() {
     .filter((e) => !month || e.date.startsWith(month))
     .sort((a, b) => b.date.localeCompare(a.date))
 
+  // A second "page": the monthly history. All hooks above have already run,
+  // so it is safe to return a different screen here.
+  if (hash === '#/history') {
+    return (
+      <HistoryPage
+        expenses={expenses}
+        fmt={money.fmt}
+        selected={month}
+        onSelect={(m) => {
+          setMonth(m)
+          goBack() // back to the home screen, now showing that month
+        }}
+        onBack={goBack}
+      />
+    )
+  }
+
   return (
     <main>
       <header className="topbar">
@@ -120,16 +141,13 @@ export default function App() {
         <details className="menu">
           <summary aria-label="Menu">⋯</summary>
           <div className="menu-pop">
-            <label className="menu-currency">
-              Currency
-              <select value={money.code} onChange={(e) => setCurrencyCode(e.target.value)}>
-                {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code} · {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <button onClick={(e) => { closeMenu(e); goTo('#/history') }}>📅 Monthly history</button>
+            <button onClick={(e) => { closeMenu(e); setCurrencyOpen(true) }}>
+              💱 Currency
+              <span className="menu-value">
+                {money.symbol} {money.code}
+              </span>
+            </button>
             <button onClick={(e) => { closeMenu(e); exportJson(expenses) }}>
               Export JSON (backup)
             </button>
@@ -177,10 +195,9 @@ export default function App() {
       </div>
 
       <button className="add-btn" onClick={() => setAdding(true)}>
-        <span>+</span> Add expense
+        <span className="add-icon" aria-hidden="true">+</span>
+        Add expense
       </button>
-
-      <MonthlyHistory expenses={expenses} fmt={money.fmt} selected={month} onSelect={setMonth} />
 
       <footer className="footer">
         <p className="muted note">Data is stored only in this browser. Export regularly to back up.</p>
@@ -197,6 +214,18 @@ export default function App() {
             editing={editing}
             onSubmit={handleSubmit}
             onDelete={() => editing && removeExpense(editing.id)}
+          />
+        </Sheet>
+      )}
+
+      {currencyOpen && (
+        <Sheet title="Choose currency" onClose={() => setCurrencyOpen(false)}>
+          <CurrencyList
+            current={money.code}
+            onPick={(code) => {
+              setCurrencyCode(code)
+              setCurrencyOpen(false)
+            }}
           />
         </Sheet>
       )}

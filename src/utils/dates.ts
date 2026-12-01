@@ -7,6 +7,13 @@ export function todayStr() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+// The date `n` days before today (0 = today, 1 = yesterday), as "YYYY-MM-DD".
+export function daysAgoStr(n: number) {
+  const d = new Date()
+  d.setDate(d.getDate() - n)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 // Current month as "YYYY-MM".
 export const currentMonth = () => todayStr().slice(0, 7)
 
@@ -28,6 +35,17 @@ export function shiftMonth(month: string, delta: number) {
 export function monthLabel(month: string) {
   const [y, m] = month.split('-').map(Number)
   return new Date(y, m - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' })
+}
+
+// "2026-12-01" -> "Tue, 1 Dec 2026"
+export function longDate(date: string) {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 // "2026-12-05" -> "5 Dec"

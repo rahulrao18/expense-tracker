@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { CATEGORIES, type Category, type Expense } from '../types'
-import { CATEGORY_ICONS } from '../utils/categoryStyle'
+import { CATEGORY_ICONS, colorOf } from '../utils/categoryStyle'
+import { daysAgoStr } from '../utils/dates'
+import { DatePicker } from './DatePicker'
 
 // The data the form produces. No `id`: the parent decides the id.
 export type ExpenseInput = Omit<Expense, 'id'>
@@ -29,53 +31,82 @@ export function ExpenseForm({ onSubmit, editing, onDelete, defaultDate, symbol }
 
   return (
     <form onSubmit={handleSubmit} className="expense-form">
-      <div className="amount-field">
-        <span className="amount-symbol">{symbol}</span>
-        <input
-          className="amount-input"
-          type="number"
-          inputMode="decimal" // shows the number keypad on phones
-          min="0"
-          step="0.01"
-          placeholder="0.00"
-          aria-label="Amount"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          autoFocus={!editing}
-          required
-        />
+      {/* 1. Amount: the big number is the star of the form */}
+      <label className="amount-card">
+        <span className="field-label">Amount</span>
+        <span className="amount-field">
+          <span className="amount-symbol">{symbol}</span>
+          <input
+            className="amount-input"
+            type="number"
+            inputMode="decimal" // shows the number keypad on phones
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            autoFocus={!editing}
+            required
+          />
+        </span>
+      </label>
+
+      {/* 2. Category: big tappable tiles, each tinted with its own color */}
+      <div>
+        <span className="field-label">Category</span>
+        <div className="cat-grid" role="radiogroup" aria-label="Category">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={c === category}
+              className={c === category ? 'cat-tile active' : 'cat-tile'}
+              style={{ '--c': colorOf(c) } as CSSProperties}
+              onClick={() => setCategory(c)}
+            >
+              <span className="cat-icon">{CATEGORY_ICONS[c]}</span>
+              {c}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Category as tappable chips: faster than a dropdown on a phone */}
-      <div className="chips" role="radiogroup" aria-label="Category">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            aria-checked={c === category}
-            className={c === category ? 'chip active' : 'chip'}
-            onClick={() => setCategory(c)}
-          >
-            {CATEGORY_ICONS[c]} {c}
-          </button>
-        ))}
+      {/* 3. Date + note */}
+      <div>
+        <div className="label-row">
+          <span className="field-label">Details</span>
+          <span className="quick">
+            <button
+              type="button"
+              className={date === daysAgoStr(0) ? 'quick-chip active' : 'quick-chip'}
+              onClick={() => setDate(daysAgoStr(0))}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              className={date === daysAgoStr(1) ? 'quick-chip active' : 'quick-chip'}
+              onClick={() => setDate(daysAgoStr(1))}
+            >
+              Yesterday
+            </button>
+          </span>
+        </div>
+        <div className="field-group">
+          <DatePicker value={date} onChange={setDate} />
+          <label className="field-row">
+            <span className="field-ico" aria-hidden="true">📝</span>
+            <input
+              type="text"
+              placeholder="Add a note (optional)"
+              aria-label="Note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </label>
+        </div>
       </div>
-
-      <input
-        type="date"
-        aria-label="Date"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-        required
-      />
-      <input
-        type="text"
-        placeholder="Note (optional)"
-        aria-label="Note"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
 
       <div className="form-actions">
         {editing && onDelete && (
