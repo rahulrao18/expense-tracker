@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import { ExpenseForm, type ExpenseInput } from './components/ExpenseForm'
 import { ExpenseList } from './components/ExpenseList'
+import { MonthlyHistory } from './components/MonthlyHistory'
 import { Summary } from './components/Summary'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import { CATEGORIES, type Expense } from './types'
+import { currentMonth, defaultDateFor } from './utils/dates'
 import { exportCsv, exportJson, importJson } from './utils/exportImport'
 
 export default function App() {
   const [expenses, setExpenses] = useLocalStorage<Expense[]>('expenses', [])
   const [editing, setEditing] = useState<Expense | null>(null)
-  const [month, setMonth] = useState('') // "YYYY-MM" or "" for all
+  // Start on the current month ("YYYY-MM"); "" means all time.
+  const [month, setMonth] = useState(currentMonth)
   const [category, setCategory] = useState('') // category name or "" for all
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -51,9 +54,11 @@ export default function App() {
     <main>
       <h1>Expense Tracker</h1>
 
-      {/* key forces a fresh form (new initial state) when we switch what we edit */}
+      {/* key forces a fresh form (new initial state) when we switch what we edit
+          or change the selected month, so the date follows the month */}
       <ExpenseForm
-        key={editing?.id ?? 'new'}
+        key={`${editing?.id ?? 'new'}-${month}`}
+        defaultDate={defaultDateFor(month)}
         editing={editing}
         onSubmit={editing ? save : add}
         onCancel={() => setEditing(null)}
@@ -67,9 +72,10 @@ export default function App() {
             <option key={c}>{c}</option>
           ))}
         </select>
-        <button onClick={() => { setMonth(''); setCategory('') }}>Clear</button>
+        <button onClick={() => { setMonth(''); setCategory('') }}>Show all</button>
       </div>
 
+      <MonthlyHistory expenses={expenses} selected={month} onSelect={setMonth} />
       <Summary expenses={visible} />
       <ExpenseList expenses={visible} onEdit={setEditing} onDelete={remove} />
 

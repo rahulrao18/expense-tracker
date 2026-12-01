@@ -9,17 +9,15 @@ interface Props {
   onSubmit: (data: ExpenseInput) => void // parent gives us a function to call on save
   editing?: Expense | null // if set, the form is editing this expense
   onCancel?: () => void
+  defaultDate: string // date a NEW expense starts with (follows the selected month)
 }
 
-// Today as "YYYY-MM-DD" (toISOString gives "2026-12-01T10:00:00Z", we cut the first 10 chars)
-const today = () => new Date().toISOString().slice(0, 10)
-
-export function ExpenseForm({ onSubmit, editing, onCancel }: Props) {
+export function ExpenseForm({ onSubmit, editing, onCancel, defaultDate }: Props) {
   // One piece of state per input. The input shows the state (a "controlled input").
   // The amount is kept as text while typing, and converted to a number on submit.
   const [amount, setAmount] = useState(editing ? String(editing.amount) : '')
   const [category, setCategory] = useState<Category>(editing?.category ?? CATEGORIES[0])
-  const [date, setDate] = useState(editing?.date ?? today())
+  const [date, setDate] = useState(editing?.date ?? defaultDate)
   const [note, setNote] = useState(editing?.note ?? '')
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
