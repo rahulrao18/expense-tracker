@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { CurrencyList } from './components/CurrencySheet'
 import { ExpenseForm, type ExpenseInput } from './components/ExpenseForm'
@@ -35,6 +35,24 @@ export default function App() {
   const [month, setMonth] = useState(currentMonth) // "YYYY-MM", or "" for all time
   const fileInput = useRef<HTMLInputElement>(null)
   const [currencyOpen, setCurrencyOpen] = useState(false) // is the "Choose currency" sheet open?
+  const menuRef = useRef<HTMLDetailsElement>(null) // the ⋯ menu
+
+  // Close the ⋯ menu when the user taps outside it, or presses Escape.
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const menu = menuRef.current
+      if (menu?.open && e.target instanceof Node && !menu.contains(e.target)) menu.open = false
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && menuRef.current) menuRef.current.open = false
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [])
   const hash = useHash() // which page the URL points at: '' = home, '#/history' = history
   // The confirmation popup that is open right now (null = none).
   const [dialog, setDialog] = useState<DialogState | null>(null)
@@ -138,7 +156,7 @@ export default function App() {
     <main>
       <header className="topbar">
         <h1>Expenses</h1>
-        <details className="menu">
+        <details className="menu" ref={menuRef}>
           <summary aria-label="Menu">⋯</summary>
           <div className="menu-pop">
             <button onClick={(e) => { closeMenu(e); goTo('#/history') }}>📅 Monthly history</button>
@@ -187,17 +205,15 @@ export default function App() {
         </button>
       </nav>
 
-      {/* The only scrolling area */}
+      {/* The only scrolling area. The round + button floats at its bottom-right corner. */}
       <div className="list-area">
         <div className="list-scroll">
           <ExpenseList expenses={inMonth} fmt={money.fmt} onEdit={setEditing} onDelete={removeExpense} />
         </div>
+        <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}>
+          +
+        </button>
       </div>
-
-      <button className="add-btn" onClick={() => setAdding(true)}>
-        <span className="add-icon" aria-hidden="true">+</span>
-        Add expense
-      </button>
 
       <footer className="footer">
         <p className="muted note">Data is stored only in this browser. Export regularly to back up.</p>

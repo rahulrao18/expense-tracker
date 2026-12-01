@@ -71,10 +71,10 @@ main > .list-area { flex: 1 1 auto; }
 .list-area { position: relative; min-height: 150px; }
 .list-scroll {
   height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
-  padding: 2px 0 14px;
-  /* fade the cards out at the bottom edge */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  padding: 2px 0 92px; /* extra room at the end so the last card can scroll above the + button */
+  /* cards fade out near the bottom edge, so they don't clash with the floating + button */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
 }
 .list-scroll::-webkit-scrollbar { display: none; }
 
@@ -275,24 +275,19 @@ main > .page-body {
 .bar-track { display: block; background: var(--line); height: 8px; border-radius: 4px; overflow: hidden; }
 .bar { display: block; background: var(--grad); height: 100%; border-radius: 4px; transition: width 0.6s var(--ease); }
 
-/* ============ Add button ============ */
-/* Full-width button docked under the list, so it never covers a card */
-.add-btn {
-  position: relative; overflow: hidden; width: 100%; min-height: 58px; border: 0; border-radius: 20px;
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 55%), /* glossy top highlight */
-    var(--grad);
-  color: #fff; font-size: 1.08rem; font-weight: 700; letter-spacing: 0.01em;
-  box-shadow: 0 12px 28px rgba(91, 108, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+/* ============ Add button: round, floating at the bottom-right of the list ============ */
+@keyframes fab-glow {
+  from { box-shadow: 0 6px 16px rgba(91, 108, 255, 0.35), 0 0 0 0 rgba(138, 92, 246, 0); }
+  to   { box-shadow: 0 8px 26px rgba(91, 108, 255, 0.7), 0 0 22px 6px rgba(138, 92, 246, 0.55); }
 }
-.add-btn:active { transform: scale(0.98); } /* just a quick press feedback */
-/* round white badge holding the plus */
-.add-icon {
-  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
-  background: #fff; color: #5b6cff; font-size: 1.5rem; font-weight: 600; line-height: 1;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+.fab {
+  position: absolute; right: 4px; bottom: 6px; z-index: 2;
+  width: 64px; height: 64px; border-radius: 50%; border: 0;
+  background: var(--grad); color: #fff; font-size: 2.1rem; font-weight: 300; line-height: 1;
+  /* pops in once, then glows softly forever (same "breathing" idea as the donut) */
+  animation: pop 0.5s var(--spring) 0.3s both, fab-glow 1.8s ease-in-out 0.9s infinite alternate;
 }
+.fab:active { transform: scale(0.92); }
 
 /* ============ Bottom sheet ============ */
 .backdrop {
