@@ -223,7 +223,7 @@ export default function App() {
       </footer>
 
       {sheetOpen && (
-        <Sheet title={editing ? 'Edit expense' : 'New expense'} onClose={closeSheet}>
+        <Sheet title={editing ? 'Edit expense' : 'New expense'} onClose={closeSheet} variant="form">
           <ExpenseForm
             symbol={money.symbol}
             defaultDate={defaultDateFor(month)}

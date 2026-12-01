@@ -295,18 +295,37 @@ main > .page-body {
   backdrop-filter: blur(4px); animation: fade 0.25s both;
   display: flex; align-items: flex-end; justify-content: center;
 }
+/* With interactive-widget=resizes-content (index.html) the .backdrop shrinks when the phone
+   keyboard opens, so max-height: 100% keeps the whole sheet in the space above the keyboard. */
 .sheet {
-  width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; overflow-x: hidden;
+  width: 100%; max-width: 560px; max-height: calc(100% - 8px); overflow-y: auto; overflow-x: hidden;
   background: var(--panel); border-radius: 28px 28px 0 0;
-  padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+  padding: 8px 16px calc(14px + env(safe-area-inset-bottom));
   animation: slide-up 0.4s var(--ease);
 }
 .sheet::before { /* little grab handle */
-  content: ''; display: block; width: 44px; height: 5px; margin: 0 auto 8px;
+  content: ''; display: block; width: 44px; height: 5px; margin: 0 auto 4px;
   border-radius: 3px; background: var(--line);
 }
-.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.sheet-head h2 { margin: 0; font-size: 1.25rem; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.sheet-head h2 { margin: 0; font-size: 1.1rem; }
+.sheet-head .icon-btn { width: 38px; height: 38px; font-size: 1.1rem; }
+
+/* Form variant (the add/edit form): a bottom sheet over a blurred page.
+   The .backdrop height follows the visible area, so when the phone keyboard opens (only for the
+   note field now) the sheet sits right above it. */
+.backdrop.form {
+  background: rgba(8, 10, 20, 0.42); backdrop-filter: blur(14px) saturate(1.2);
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+.sheet.form {
+  /* height: auto = only as tall as its content. max-height: 100% keeps it inside the visible area;
+     if the content is taller than that, the fields scroll inside the sheet. */
+  display: flex; flex-direction: column; overflow: hidden; height: auto; max-height: 100%;
+  padding: 8px 16px calc(14px + env(safe-area-inset-bottom));
+  box-shadow: 0 -12px 50px rgba(0, 0, 0, 0.45);
+}
+.sheet.form .sheet-head { margin-bottom: 6px; }
 
 /* ============ Confirmation dialog ============ */
 .backdrop.center { align-items: center; padding: 24px; }
@@ -327,51 +346,51 @@ main > .page-body {
 
 /* ============ Form ============ */
 /* minmax(0, 1fr): the column may never grow wider than the sheet, whatever is inside it */
-.expense-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-.expense-form > * { animation: rise 0.45s var(--ease) both; }
-.expense-form > :nth-child(2) { animation-delay: 60ms; }
-.expense-form > :nth-child(3) { animation-delay: 120ms; }
-.expense-form > :nth-child(4) { animation-delay: 180ms; }
-.field-label { display: block; margin-bottom: 8px; font-size: 0.78rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+/* Layout: a column. .form-body takes the leftover height and scrolls; .form-actions is pinned below it. */
+.expense-form { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+.form-body {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; padding: 6px 2px 14px;
+}
+.form-body::-webkit-scrollbar { display: none; }
+.form-body > * { animation: rise 0.45s var(--ease) both; }
+.form-body > :nth-child(2) { animation-delay: 60ms; }
+.form-body > :nth-child(3) { animation-delay: 120ms; }
+.field-label b { color: var(--text); letter-spacing: normal; text-transform: none; font-size: 0.85rem; margin-left: 4px; }
+.field-label { display: block; margin-bottom: 6px; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
 /* Amount card */
 .amount-card {
-  display: block; padding: 14px 18px 10px; border-radius: 22px; cursor: text;
+  display: block; padding: 8px 16px 2px; border-radius: 20px; cursor: text;
   background: var(--bg); border: 1.5px solid transparent;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .amount-card:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 .amount-card .field-label { margin-bottom: 0; }
 .amount-field { display: flex; align-items: center; gap: 8px; }
-.amount-symbol { font-size: 2rem; font-weight: 700; color: var(--accent); }
+.amount-symbol { font-size: 1.7rem; font-weight: 700; color: var(--accent); }
 .amount-input {
-  flex: 1; width: 0; min-width: 0; min-height: 60px; /* width 0: ignore the input's built-in ~20-character width */ padding: 0; border: 0; outline: 0; background: transparent;
-  font-size: 2.6rem; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  flex: 1; width: 0; min-width: 0; min-height: 48px; /* width 0: ignore the input's built-in ~20-character width */ padding: 0; border: 0; outline: 0; background: transparent;
+  font-size: 2.1rem; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
 }
 .amount-input::placeholder { color: var(--line); }
 
-/* Category tiles */
-.cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* Category: one compact row of 6 icon tiles (the chosen name shows in the label above) */
+.cat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .cat-tile {
-  display: grid; justify-items: center; gap: 6px; padding: 12px 4px 10px;
-  font-size: 0.82rem; font-weight: 550; color: var(--muted);
-  background: var(--bg); border: 1.5px solid transparent; border-radius: 18px;
-}
-.cat-icon {
-  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; font-size: 1.35rem;
-  background: color-mix(in srgb, var(--c) 18%, transparent);
-  transition: transform 0.3s var(--spring);
+  display: grid; place-items: center; aspect-ratio: 1; padding: 0; font-size: 1.35rem;
+  background: var(--bg); border: 1.5px solid transparent; border-radius: 16px;
+  transition: transform 0.25s var(--spring), border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 .cat-tile:hover { border-color: color-mix(in srgb, var(--c) 50%, transparent); }
 .cat-tile.active {
-  color: var(--text); font-weight: 700; border-color: var(--c);
-  background: color-mix(in srgb, var(--c) 14%, var(--bg));
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 28%, transparent);
+  border-color: var(--c); transform: scale(1.08);
+  background: color-mix(in srgb, var(--c) 22%, var(--bg));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 30%, transparent);
 }
-.cat-tile.active .cat-icon { transform: scale(1.12); background: color-mix(in srgb, var(--c) 30%, transparent); }
 
 /* Date + note */
-.label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .label-row .field-label { margin: 0; }
 .quick { display: flex; gap: 6px; }
 .quick-chip {
@@ -386,7 +405,7 @@ main > .page-body {
 }
 .field-row + .field-row, .date-picker + .field-row { border-top: 1px solid var(--line); border-radius: 0 0 18px 18px; }
 /* The date row is a button that opens our calendar */
-.date-trigger { width: 100%; text-align: left; background: none; color: inherit; font: inherit; font-size: 1rem; min-height: 54px; cursor: pointer; }
+.date-trigger { width: 100%; text-align: left; background: none; color: inherit; font: inherit; font-size: 1rem; min-height: 46px; cursor: pointer; }
 .date-text { flex: 1; }
 .chev { color: var(--muted); transition: transform 0.25s var(--ease); }
 .chev.open { transform: rotate(180deg); }
@@ -409,14 +428,29 @@ main > .page-body {
 .field-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 .field-ico { font-size: 1.15rem; }
 .field-row input {
-  flex: 1; width: 0; min-width: 0; min-height: 54px; padding: 0; border: 0; outline: 0; background: transparent;
+  flex: 1; width: 0; min-width: 0; min-height: 46px; padding: 0; border: 0; outline: 0; background: transparent;
   font-size: 1rem; /* 16px+ avoids zoom-on-focus on phones */
   color-scheme: light dark; /* makes the date picker icon visible in dark mode */
 }
 .field-row input::placeholder { color: var(--muted); }
 
-.form-actions { display: flex; gap: 10px; margin-top: 4px; }
-.btn { flex: 1; min-height: 54px; border-radius: 16px; border: 0; font-weight: 650; font-size: 1rem; }
+/* Our own number pad: 3 columns of keys + a right column with backspace and Done */
+.numpad {
+  flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  padding-top: 10px; animation: rise 0.25s var(--ease) both;
+}
+.numpad button {
+  min-height: 48px; border: 0; border-radius: 14px; background: var(--bg);
+  font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  display: grid; place-items: center;
+}
+.numpad button:active { background: var(--accent-soft); transform: scale(0.94); }
+.numpad .key-back { grid-column: 4; grid-row: 1 / span 2; color: var(--muted); }
+.numpad .key-done { grid-column: 4; grid-row: 3 / span 2; background: var(--grad); color: #fff; font-size: 1.6rem; }
+.numpad .key-done:active { background: var(--grad); opacity: 0.85; }
+
+.form-actions { flex: none; display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.btn { flex: 1; min-height: 50px; border-radius: 16px; border: 0; font-weight: 650; font-size: 1rem; }
 .btn.primary { background: var(--grad); color: #fff; box-shadow: 0 8px 20px rgba(91, 108, 255, 0.4); }
 .btn.danger { flex: 0 0 auto; padding: 0 22px; background: transparent; color: var(--danger); border: 1.5px solid var(--danger); }
 .btn.danger:hover { background: var(--danger); color: #fff; }

@@ -6,11 +6,12 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 interface Props {
   value: string // "YYYY-MM-DD"
   onChange: (date: string) => void
+  onOpen?: () => void // called when the calendar is opened
 }
 
 // Our own calendar, because the browser's built-in date popup can't be restyled.
 // A row shows the chosen date; tapping it opens a month grid right below it.
-export function DatePicker({ value, onChange }: Props) {
+export function DatePicker({ value, onChange, onOpen }: Props) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState(value.slice(0, 7)) // the month being shown, "YYYY-MM"
 
@@ -20,7 +21,10 @@ export function DatePicker({ value, onChange }: Props) {
   const today = daysAgoStr(0)
 
   function toggle() {
-    if (!open) setView(value.slice(0, 7)) // always open on the month of the chosen date
+    if (!open) {
+      setView(value.slice(0, 7)) // always open on the month of the chosen date
+      onOpen?.()
+    }
     setOpen(!open)
   }
 
