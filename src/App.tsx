@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react'
+import { ConfirmDialog } from './components/ConfirmDialog'
 import { ExpenseForm, type ExpenseInput } from './components/ExpenseForm'
 import { ExpenseList } from './components/ExpenseList'
 import { MonthlyHistory } from './components/MonthlyHistory'
@@ -7,10 +8,21 @@ import { Summary } from './components/Summary'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import type { Expense } from './types'
 import { CURRENCIES, DEFAULT_CURRENCY, makeFormatter } from './utils/currency'
-import { currentMonth, defaultDateFor, monthLabel, shiftMonth } from './utils/dates'
+import { currentMonth, defaultDateFor, monthLabel, shiftMonth, shortDate } from './utils/dates'
 import { exportCsv, exportJson, importJson } from './utils/exportImport'
 
 const YEAR = new Date().getFullYear() // computed once, for the footer
+
+// Everything the confirmation popup needs to show itself.
+interface DialogState {
+  icon?: string
+  title: string
+  message: string
+  confirmLabel?: string
+  danger?: boolean
+  showCancel?: boolean
+  onConfirm: () => void
+}
 
 export default function App() {
   const [expenses, setExpenses] = useLocalStorage<Expense[]>('expenses', [])
@@ -20,6 +32,8 @@ export default function App() {
   const [editing, setEditing] = useState<Expense | null>(null) // expense being edited
   const [month, setMonth] = useState(currentMonth) // "YYYY-MM", or "" for all time
   const fileInput = useRef<HTMLInputElement>(null)
+  // The confirmation popup that is open right now (null = none).
+  const [dialog, setDialog] = useState<DialogState | null>(null)
 
   const sheetOpen = adding || editing !== null
   const closeSheet = () => {
@@ -36,10 +50,26 @@ export default function App() {
     closeSheet()
   }
 
-  function handleDelete() {
-    if (!editing || !confirm('Delete this expense?')) return
-    setExpenses((prev) => prev.filter((e) => e.id !== editing.id))
-    closeSheet()
+  const closeDialog = () => setDialog(null)
+
+  // Used by both the trash button on a card and the Delete button inside the edit sheet.
+  // It doesn't delete right away: it opens the confirmation popup, and the popup's
+  // "Delete" button runs the real deletion.
+  function removeExpense(id: string) {
+    const expense = expenses.find((e) => e.id === id)
+    if (!expense) return
+    setDialog({
+      icon: '🗑️',
+      title: 'Delete expense?',
+      message: `${expense.note || expense.category} · ${money.fmt(expense.amount)} on ${shortDate(expense.date)} will be removed permanently.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: () => {
+        setExpenses((prev) => prev.filter((e) => e.id !== id))
+        if (editing?.id === id) closeSheet()
+        closeDialog()
+      },
+    })
   }
 
   function pickFile() {
@@ -50,11 +80,24 @@ export default function App() {
     if (!file) return
     try {
       const imported = await importJson(file)
-      if (confirm(`Replace current data with ${imported.length} imported expenses?`)) {
-        setExpenses(imported)
-      }
+      setDialog({
+        icon: '📥',
+        title: 'Replace your data?',
+        message: `Your current expenses will be replaced with the ${imported.length} expenses from this file.`,
+        confirmLabel: 'Replace',
+        onConfirm: () => {
+          setExpenses(imported)
+          closeDialog()
+        },
+      })
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Import failed.')
+      setDialog({
+        icon: '⚠️',
+        title: 'Import failed',
+        message: err instanceof Error ? err.message : 'Could not read that file.',
+        showCancel: false,
+        onConfirm: closeDialog,
+      })
     }
     if (fileInput.current) fileInput.current.value = '' // allow re-importing the same file
   }
@@ -126,15 +169,16 @@ export default function App() {
         </button>
       </nav>
 
-      {/* The only scrolling area. The + button floats over its bottom-right corner. */}
+      {/* The only scrolling area */}
       <div className="list-area">
         <div className="list-scroll">
-          <ExpenseList expenses={inMonth} fmt={money.fmt} onEdit={setEditing} />
+          <ExpenseList expenses={inMonth} fmt={money.fmt} onEdit={setEditing} onDelete={removeExpense} />
         </div>
-        <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}>
-          +
-        </button>
       </div>
+
+      <button className="add-btn" onClick={() => setAdding(true)}>
+        <span>+</span> Add expense
+      </button>
 
       <MonthlyHistory expenses={expenses} fmt={money.fmt} selected={month} onSelect={setMonth} />
 
@@ -152,10 +196,12 @@ export default function App() {
             defaultDate={defaultDateFor(month)}
             editing={editing}
             onSubmit={handleSubmit}
-            onDelete={handleDelete}
+            onDelete={() => editing && removeExpense(editing.id)}
           />
         </Sheet>
       )}
+
+      {dialog && <ConfirmDialog {...dialog} onCancel={closeDialog} />}
     </main>
   )
 }

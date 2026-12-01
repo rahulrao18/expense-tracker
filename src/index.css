@@ -71,7 +71,7 @@ main > .list-area { flex: 1 1 auto; }
 .list-area { position: relative; min-height: 150px; }
 .list-scroll {
   height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
-  padding: 2px 0 88px; /* bottom room so the last card clears the + button */
+  padding: 2px 0 14px;
   /* fade the cards out at the bottom edge */
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
@@ -144,17 +144,21 @@ main > .list-area { flex: 1 1 auto; }
 }
 /* cqi = % of the donut's width, so long amounts like ₹1,75,000.00 still fit inside the ring */
 .donut-center strong { font-size: clamp(0.9rem, 9cqi, 1.85rem); line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-/* Legend in two columns to save height; the % shows in the donut center on tap */
-.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
+/* Legend: wrapping chips, centered. Each chip is tinted with its category color.
+   The % shows in the donut center when you tap a slice or a chip. */
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .legend-row {
-  width: 100%; min-height: 38px; display: grid; grid-template-columns: 12px 1fr auto;
-  gap: 8px; align-items: center; padding: 2px 8px; text-align: left;
-  background: none; border: 1px solid transparent; border-radius: 12px; font-size: 0.88rem;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px 0 12px;
+  font-size: 0.85rem; white-space: nowrap;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  border: 1.5px solid transparent; border-radius: 999px;
 }
+.legend-row:hover { background: color-mix(in srgb, var(--c) 24%, transparent); }
+.legend-row.active { background: color-mix(in srgb, var(--c) 26%, transparent); border-color: var(--c); }
 .legend-row > .muted { display: none; }
-.legend-row:hover { background: var(--accent-soft); }
-.legend-row.active { background: var(--accent-soft); border-color: var(--accent); }
-.swatch { width: 14px; height: 14px; border-radius: 5px; }
+.legend-name { color: var(--muted); }
+.legend-row .num { font-weight: 700; color: var(--text); }
+.swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .empty-donut { text-align: center; padding: 18px 0 8px; color: var(--muted); }
 .empty-donut span { font-size: 2.4rem; }
 
@@ -172,24 +176,37 @@ main > .list-area { flex: 1 1 auto; }
 
 /* ============ Expense list ============ */
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.list li { animation: rise 0.45s var(--ease) both; animation-delay: calc(min(var(--i), 8) * 45ms); }
+/* One card = the <li>. Inside: a big "edit" button and a small round trash button. */
 .card {
-  width: 100%; display: flex; align-items: center; gap: 14px;
-  min-height: 68px; padding: 10px 16px 10px 12px; text-align: left;
-  background: var(--panel); border: 0; border-radius: 18px; box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 6px;
+  background: var(--panel); border-radius: 20px; box-shadow: var(--shadow);
+  border-left: 4px solid var(--c); /* category color stripe */
+  animation: rise 0.45s var(--ease) both; animation-delay: calc(min(var(--i), 8) * 45ms);
+  transition: transform 0.2s var(--ease), background 0.2s;
 }
 .card:hover { transform: translateY(-2px); }
-.card:active { transform: scale(0.98); }
+.card:has(.card-edit:active) { background: var(--accent-soft); }
+.card-edit {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+  min-height: 64px; padding: 4px 6px; text-align: left; background: none; border: 0; border-radius: 16px;
+}
+.card-edit:active { transform: none; }
 .card-icon {
   flex: none; width: 46px; height: 46px; display: grid; place-items: center;
-  border-radius: 14px; font-size: 1.35rem;
+  border-radius: 15px; font-size: 1.35rem;
   /* tinted with the category's own color */
-  background: color-mix(in srgb, var(--c) 18%, transparent);
+  background: color-mix(in srgb, var(--c) 20%, transparent);
 }
-.card-main { flex: 1; display: grid; gap: 3px; min-width: 0; }
-.card-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card-main small { color: var(--muted); }
-.card-amount { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.card-main { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.card-main strong { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-main small { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.8rem; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.card-amount { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card-delete {
+  flex: none; width: 38px; height: 38px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; color: var(--muted);
+}
+.card-delete:hover, .card-delete:active { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
 .empty { text-align: center; color: var(--muted); padding: 28px 0 12px; animation: rise 0.5s var(--ease) both; }
 .empty span { font-size: 2.4rem; display: block; }
 .empty p { margin: 8px 0 2px; color: var(--text); font-weight: 600; }
@@ -220,15 +237,16 @@ main > .list-area { flex: 1 1 auto; }
 .bar { background: var(--grad); height: 100%; border-radius: 4px; transition: width 0.6s var(--ease); }
 
 /* ============ Add button ============ */
-.fab {
-  position: absolute; right: 6px; bottom: 10px; z-index: 2; /* inside .list-area */
-  width: 62px; height: 62px; border-radius: 50%; border: 0;
-  background: var(--grad); color: #fff; font-size: 2rem; line-height: 1;
-  box-shadow: 0 10px 26px rgba(91, 108, 255, 0.5);
-  animation: pop 0.5s var(--spring) 0.3s both;
+/* Full-width button docked under the list, so it never covers a card */
+.add-btn {
+  width: 100%; min-height: 54px; border: 0; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--grad); color: #fff; font-size: 1.05rem; font-weight: 650;
+  box-shadow: 0 10px 24px rgba(91, 108, 255, 0.4);
+  animation: rise 0.5s var(--ease) 0.2s both;
 }
-.fab:hover { transform: translateY(-3px) rotate(90deg); }
-.fab:active { transform: scale(0.92); }
+.add-btn span { font-size: 1.6rem; line-height: 1; transition: transform 0.3s var(--spring); }
+.add-btn:hover span { transform: rotate(90deg); }
 
 /* ============ Bottom sheet ============ */
 .backdrop {
@@ -248,6 +266,23 @@ main > .list-area { flex: 1 1 auto; }
 }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .sheet-head h2 { margin: 0; font-size: 1.25rem; }
+
+/* ============ Confirmation dialog ============ */
+.backdrop.center { align-items: center; padding: 24px; }
+.backdrop.confirm { z-index: 20; } /* above the bottom sheet */
+.dialog {
+  width: 100%; max-width: 340px; padding: 26px 22px 20px; text-align: center;
+  background: var(--panel); border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  animation: pop 0.3s var(--spring);
+}
+.dialog-icon {
+  width: 64px; height: 64px; margin: 0 auto 12px; display: grid; place-items: center;
+  border-radius: 50%; font-size: 1.8rem; background: var(--accent-soft);
+}
+.dialog h2 { margin: 0 0 6px; font-size: 1.2rem; }
+.dialog p { margin: 0 0 20px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.dialog-actions { display: flex; gap: 10px; }
 
 /* ============ Form ============ */
 .expense-form { display: grid; gap: 14px; }
@@ -282,6 +317,8 @@ main > .list-area { flex: 1 1 auto; }
 .btn.primary { background: var(--grad); color: #fff; box-shadow: 0 8px 20px rgba(91, 108, 255, 0.4); }
 .btn.danger { flex: 0 0 auto; padding: 0 22px; background: transparent; color: var(--danger); border: 1.5px solid var(--danger); }
 .btn.danger:hover { background: var(--danger); color: #fff; }
+.btn.ghost { background: var(--bg); }
+.btn.solid-danger { background: var(--danger); color: #fff; box-shadow: 0 8px 20px color-mix(in srgb, var(--danger) 40%, transparent); }
 
 /* ============ Respect "reduce motion" phone setting ============ */
 @media (prefers-reduced-motion: reduce) {

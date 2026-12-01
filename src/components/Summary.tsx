@@ -86,6 +86,7 @@ export function Summary({ expenses, title, fmt }: Props) {
               <li key={row.category}>
                 <button
                   className={active === row.category ? 'legend-row active' : 'legend-row'}
+                  style={{ '--c': colorOf(row.category) } as CSSProperties}
                   onClick={() => setActive(active === row.category ? null : row.category)}
                 >
                   <span className="swatch" style={{ background: colorOf(row.category) }} />
