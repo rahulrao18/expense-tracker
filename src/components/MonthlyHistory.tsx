@@ -1,15 +1,10 @@
 import type { Expense } from '../types'
+import { monthLabel } from '../utils/dates'
 
 interface Props {
   expenses: Expense[] // ALL expenses (not filtered), so every month shows up
   selected: string // "YYYY-MM" or "" for all time
   onSelect: (month: string) => void
-}
-
-// "2026-12" -> "December 2026"
-function label(month: string) {
-  const [y, m] = month.split('-').map(Number)
-  return new Date(y, m - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' })
 }
 
 export function MonthlyHistory({ expenses, selected, onSelect }: Props) {
@@ -25,17 +20,18 @@ export function MonthlyHistory({ expenses, selected, onSelect }: Props) {
   if (months.length === 0) return null
 
   const max = Math.max(...Object.values(totals))
+  const all = Object.values(totals).reduce((a, b) => a + b, 0)
 
   return (
-    <section className="history">
-      <h2>Monthly history</h2>
+    <details className="panel history">
+      <summary>Monthly history</summary>
       <button
         className={selected === '' ? 'month-row active' : 'month-row'}
         onClick={() => onSelect('')}
       >
         <span>All time</span>
         <span />
-        <span>{Object.values(totals).reduce((a, b) => a + b, 0).toFixed(2)}</span>
+        <span className="num">{all.toFixed(2)}</span>
       </button>
       {months.map((m) => (
         <button
@@ -43,13 +39,13 @@ export function MonthlyHistory({ expenses, selected, onSelect }: Props) {
           className={selected === m ? 'month-row active' : 'month-row'}
           onClick={() => onSelect(m)}
         >
-          <span>{label(m)}</span>
+          <span>{monthLabel(m)}</span>
           <div className="bar-track">
             <div className="bar" style={{ width: `${(totals[m] / max) * 100}%` }} />
           </div>
-          <span>{totals[m].toFixed(2)}</span>
+          <span className="num">{totals[m].toFixed(2)}</span>
         </button>
       ))}
-    </section>
+    </details>
   )
 }

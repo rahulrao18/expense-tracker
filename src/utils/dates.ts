@@ -16,3 +16,22 @@ export function defaultDateFor(month: string) {
   if (!month || month === currentMonth()) return todayStr()
   return `${month}-01`
 }
+
+// Move a "YYYY-MM" month forward/backward. Date handles the year rollover for us.
+export function shiftMonth(month: string, delta: number) {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + delta, 1)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
+}
+
+// "2026-12" -> "December 2026"
+export function monthLabel(month: string) {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleString('en', { month: 'long', year: 'numeric' })
+}
+
+// "2026-12-05" -> "5 Dec"
+export function shortDate(date: string) {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleString('en', { day: 'numeric', month: 'short' })
+}

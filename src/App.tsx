@@ -1,35 +1,46 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { ExpenseForm, type ExpenseInput } from './components/ExpenseForm'
 import { ExpenseList } from './components/ExpenseList'
 import { MonthlyHistory } from './components/MonthlyHistory'
+import { Sheet } from './components/Sheet'
 import { Summary } from './components/Summary'
 import { useLocalStorage } from './hooks/useLocalStorage'
-import { CATEGORIES, type Expense } from './types'
-import { currentMonth, defaultDateFor } from './utils/dates'
+import type { Expense } from './types'
+import { currentMonth, defaultDateFor, monthLabel, shiftMonth } from './utils/dates'
 import { exportCsv, exportJson, importJson } from './utils/exportImport'
+
+const YEAR = new Date().getFullYear() // computed once, for the footer
 
 export default function App() {
   const [expenses, setExpenses] = useLocalStorage<Expense[]>('expenses', [])
-  const [editing, setEditing] = useState<Expense | null>(null)
-  // Start on the current month ("YYYY-MM"); "" means all time.
-  const [month, setMonth] = useState(currentMonth)
-  const [category, setCategory] = useState('') // category name or "" for all
+  const [adding, setAdding] = useState(false) // is the "add" sheet open?
+  const [editing, setEditing] = useState<Expense | null>(null) // expense being edited
+  const [month, setMonth] = useState(currentMonth) // "YYYY-MM", or "" for all time
   const fileInput = useRef<HTMLInputElement>(null)
 
-  function add(data: ExpenseInput) {
-    setExpenses((prev) => [{ id: crypto.randomUUID(), ...data }, ...prev])
-  }
-
-  function save(data: ExpenseInput) {
-    if (!editing) return
-    setExpenses((prev) => prev.map((e) => (e.id === editing.id ? { ...e, ...data } : e)))
+  const sheetOpen = adding || editing !== null
+  const closeSheet = () => {
+    setAdding(false)
     setEditing(null)
   }
 
-  function remove(id: string) {
-    if (!confirm('Delete this expense?')) return
-    setExpenses((prev) => prev.filter((e) => e.id !== id))
-    if (editing?.id === id) setEditing(null)
+  function handleSubmit(data: ExpenseInput) {
+    if (editing) {
+      setExpenses((prev) => prev.map((e) => (e.id === editing.id ? { ...e, ...data } : e)))
+    } else {
+      setExpenses((prev) => [{ id: crypto.randomUUID(), ...data }, ...prev])
+    }
+    closeSheet()
+  }
+
+  function handleDelete() {
+    if (!editing || !confirm('Delete this expense?')) return
+    setExpenses((prev) => prev.filter((e) => e.id !== editing.id))
+    closeSheet()
+  }
+
+  function pickFile() {
+    fileInput.current?.click() // opens the hidden file chooser
   }
 
   async function handleImport(file: File | undefined) {
@@ -45,44 +56,31 @@ export default function App() {
     if (fileInput.current) fileInput.current.value = '' // allow re-importing the same file
   }
 
-  // Filtered + newest first
-  const visible = expenses
-    .filter((e) => (!month || e.date.startsWith(month)) && (!category || e.category === category))
+  // Close the <details> menu that the clicked button lives in.
+  function closeMenu(e: MouseEvent<HTMLButtonElement>) {
+    e.currentTarget.closest('details')?.removeAttribute('open')
+  }
+
+  // Only the selected month, newest first. (filter makes a copy, so sort
+  // doesn't touch the original array.) The donut and the list both use this.
+  const inMonth = expenses
+    .filter((e) => !month || e.date.startsWith(month))
     .sort((a, b) => b.date.localeCompare(a.date))
 
   return (
     <main>
-      <h1>Expense Tracker</h1>
-
-      {/* key forces a fresh form (new initial state) when we switch what we edit
-          or change the selected month, so the date follows the month */}
-      <ExpenseForm
-        key={`${editing?.id ?? 'new'}-${month}`}
-        defaultDate={defaultDateFor(month)}
-        editing={editing}
-        onSubmit={editing ? save : add}
-        onCancel={() => setEditing(null)}
-      />
-
-      <div className="filters">
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-        <button onClick={() => { setMonth(''); setCategory('') }}>Show all</button>
-      </div>
-
-      <MonthlyHistory expenses={expenses} selected={month} onSelect={setMonth} />
-      <Summary expenses={visible} />
-      <ExpenseList expenses={visible} onEdit={setEditing} onDelete={remove} />
-
-      <div className="data-tools">
-        <button onClick={() => exportJson(expenses)}>Export JSON</button>
-        <button onClick={() => exportCsv(expenses)}>Export CSV</button>
-        <button onClick={() => fileInput.current?.click()}>Import JSON</button>
+      <header className="topbar">
+        <h1>Expenses</h1>
+        <details className="menu">
+          <summary aria-label="Menu">⋯</summary>
+          <div className="menu-pop">
+            <button onClick={(e) => { closeMenu(e); exportJson(expenses) }}>
+              Export JSON (backup)
+            </button>
+            <button onClick={(e) => { closeMenu(e); exportCsv(expenses) }}>Export CSV</button>
+            <button onClick={(e) => { closeMenu(e); pickFile() }}>Import JSON</button>
+          </div>
+        </details>
         <input
           ref={fileInput}
           type="file"
@@ -90,8 +88,55 @@ export default function App() {
           hidden
           onChange={(e) => handleImport(e.target.files?.[0])}
         />
-      </div>
-      <p className="note">Data is stored only in this browser. Export regularly to back up.</p>
+      </header>
+
+      <Summary expenses={inMonth} title={month ? `Spent in ${monthLabel(month)}` : 'Spent all time'} />
+
+      <nav className="month-nav">
+        <button
+          className="icon-btn"
+          aria-label="Previous month"
+          onClick={() => setMonth(shiftMonth(month || currentMonth(), -1))}
+        >
+          ‹
+        </button>
+        {/* key: a new element each month, so the title animates in when it changes */}
+        <span className="month-title" key={month}>
+          {month ? monthLabel(month) : 'All time'}
+        </span>
+        <button
+          className="icon-btn"
+          aria-label="Next month"
+          onClick={() => setMonth(shiftMonth(month || currentMonth(), 1))}
+        >
+          ›
+        </button>
+      </nav>
+
+      <ExpenseList expenses={inMonth}onEdit={setEditing} />
+      <MonthlyHistory expenses={expenses} selected={month} onSelect={setMonth} />
+
+      <footer className="footer">
+        <p className="muted note">Data is stored only in this browser. Export regularly to back up.</p>
+        <p className="copyright">
+          © {YEAR} Created by <strong>Rahul Rao</strong>. All rights reserved.
+        </p>
+      </footer>
+
+      <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}>
+        +
+      </button>
+
+      {sheetOpen && (
+        <Sheet title={editing ? 'Edit expense' : 'New expense'} onClose={closeSheet}>
+          <ExpenseForm
+            defaultDate={defaultDateFor(month)}
+            editing={editing}
+            onSubmit={handleSubmit}
+            onDelete={handleDelete}
+          />
+        </Sheet>
+      )}
     </main>
   )
 }

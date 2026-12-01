@@ -1,19 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { CATEGORIES, type Category, type Expense } from '../types'
+import { CATEGORY_ICONS } from '../utils/categoryStyle'
 
 // The data the form produces. No `id`: the parent decides the id.
 export type ExpenseInput = Omit<Expense, 'id'>
 
-// Props = the inputs a component receives from its parent.
 interface Props {
-  onSubmit: (data: ExpenseInput) => void // parent gives us a function to call on save
-  editing?: Expense | null // if set, the form is editing this expense
-  onCancel?: () => void
+  onSubmit: (data: ExpenseInput) => void
+  editing?: Expense | null // if set, the form edits this expense
+  onDelete?: () => void // only shown when editing
   defaultDate: string // date a NEW expense starts with (follows the selected month)
 }
 
-export function ExpenseForm({ onSubmit, editing, onCancel, defaultDate }: Props) {
-  // One piece of state per input. The input shows the state (a "controlled input").
+export function ExpenseForm({ onSubmit, editing, onDelete, defaultDate }: Props) {
   // The amount is kept as text while typing, and converted to a number on submit.
   const [amount, setAmount] = useState(editing ? String(editing.amount) : '')
   const [category, setCategory] = useState<Category>(editing?.category ?? CATEGORIES[0])
@@ -21,55 +20,69 @@ export function ExpenseForm({ onSubmit, editing, onCancel, defaultDate }: Props)
   const [note, setNote] = useState(editing?.note ?? '')
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault() // stop the browser's default: reloading the page
-
+    e.preventDefault() // stop the browser reloading the page
     const value = Number(amount)
-    if (!Number.isFinite(value) || value <= 0) return // ignore empty or invalid amounts
-
+    if (!Number.isFinite(value) || value <= 0) return
     onSubmit({ amount: value, category, date, note: note.trim() })
-
-    // After adding (not editing), clear the form for the next entry.
-    if (!editing) {
-      setAmount('')
-      setNote('')
-    }
   }
 
   return (
     <form onSubmit={handleSubmit} className="expense-form">
       <input
+        className="amount-input"
         type="number"
+        inputMode="decimal" // shows the number keypad on phones
         min="0"
         step="0.01"
-        placeholder="Amount"
+        placeholder="0.00"
+        aria-label="Amount"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
+        autoFocus={!editing}
         required
       />
 
-      <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+      {/* Category as tappable chips: faster than a dropdown on a phone */}
+      <div className="chips" role="radiogroup" aria-label="Category">
         {CATEGORIES.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={c === category}
+            className={c === category ? 'chip active' : 'chip'}
+            onClick={() => setCategory(c)}
+          >
+            {CATEGORY_ICONS[c]} {c}
+          </button>
         ))}
-      </select>
+      </div>
 
-      <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-
+      <input
+        type="date"
+        aria-label="Date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+        required
+      />
       <input
         type="text"
         placeholder="Note (optional)"
+        aria-label="Note"
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
 
-      <button type="submit">{editing ? 'Save' : 'Add'}</button>
-      {editing && (
-        <button type="button" onClick={onCancel}>
-          Cancel
+      <div className="form-actions">
+        {editing && onDelete && (
+          <button type="button" className="btn danger" onClick={onDelete}>
+            Delete
+          </button>
+        )}
+        <button type="submit" className="btn primary">
+          {editing ? 'Save changes' : 'Add expense'}
         </button>
-      )}
+      </div>
     </form>
   )
 }
