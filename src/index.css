@@ -148,9 +148,16 @@ main > .list-area { flex: 1 1 auto; }
 /* Donut shrinks on short screens so the list always keeps some room */
 .donut { position: relative; width: min(230px, 22dvh, 70vw); margin: 6px auto 8px; animation: fade 0.4s both; container-type: inline-size; }
 .donut svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* Two animations per slice: it draws itself in once, then glows softly forever,
+   each slice a little later than the one before (a gentle "breathing" ripple). */
+@keyframes glow {
+  from { filter: drop-shadow(0 0 1px var(--col)); }
+  to   { filter: drop-shadow(0 0 9px var(--col)); }
+}
 .donut circle {
   cursor: pointer; transition: opacity 0.2s, stroke-width 0.2s var(--ease);
-  animation: draw 0.9s var(--ease) both; animation-delay: calc(var(--i) * 80ms);
+  animation: draw 0.9s var(--ease) both, glow 2.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * 80ms), calc(1s + var(--i) * 450ms);
 }
 .donut-center {
   position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
@@ -278,26 +285,14 @@ main > .page-body {
     var(--grad);
   color: #fff; font-size: 1.08rem; font-weight: 700; letter-spacing: 0.01em;
   box-shadow: 0 12px 28px rgba(91, 108, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  animation: rise 0.5s var(--ease) 0.2s both;
-  transition: transform 0.2s var(--ease), box-shadow 0.2s;
 }
-.add-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(91, 108, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
-.add-btn:active { transform: scale(0.97); }
+.add-btn:active { transform: scale(0.98); } /* just a quick press feedback */
 /* round white badge holding the plus */
 .add-icon {
   width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
   background: #fff; color: #5b6cff; font-size: 1.5rem; font-weight: 600; line-height: 1;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: transform 0.35s var(--spring);
 }
-.add-btn:hover .add-icon { transform: rotate(90deg) scale(1.08); }
-/* a light shimmer that sweeps across every few seconds */
-.add-btn::after {
-  content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  transform: skewX(-20deg); animation: shimmer 4.5s ease-in-out 1.2s infinite; pointer-events: none;
-}
-@keyframes shimmer { 0%, 60% { left: -40%; } 100% { left: 130%; } }
 
 /* ============ Bottom sheet ============ */
 .backdrop {

@@ -53,7 +53,7 @@ export function Summary({ expenses, title, fmt }: Props) {
                 {slices.map((s, i) => (
                   <circle
                     key={s.category}
-                    style={{ '--i': i } as CSSProperties}
+                    style={{ '--i': i, '--col': colorOf(s.category) } as CSSProperties}
                     cx={SIZE / 2}
                     cy={SIZE / 2}
                     r={R}
